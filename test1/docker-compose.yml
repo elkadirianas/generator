@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  oracle-db:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: oracle-db
+    environment:
+      - ORACLE_PASSWORD=oracle
+      - APP_USER=appuser
+      - APP_USER_PASSWORD=apppass
+    ports:
+      - "1521:1521"   # Oracle listener port
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  fastapi:
+    build: ./fastapi_app
+    container_name: fastapi-app
+    environment:
+      - ORACLE_HOST=oracle-db
+      - ORACLE_PORT=1521
+      - ORACLE_SERVICE=XE
+      - ORACLE_USER=appuser
+      - ORACLE_PASSWORD=apppass
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
